@@ -55,3 +55,6 @@
   .profile-photo,.profile-initial { height:clamp(150px,28dvh,250px) }
   .profile-actions a,.profile-actions button { min-height:44px }
 }
+
+.filter-trigger.applied { background:#f1f1f3; border-color:#85858b }
+.creator:focus-visible { outline:2px solid #444; outline-offset:4px; border-radius:10px }
