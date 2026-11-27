@@ -58,3 +58,9 @@
 
 .filter-trigger.applied { background:#f1f1f3; border-color:#85858b }
 .creator:focus-visible { outline:2px solid #444; outline-offset:4px; border-radius:10px }
+.creator-wrap{position:relative;min-width:0}
+.save-creator{position:absolute;right:8px;top:8px;z-index:2;width:34px;height:34px;border:none;border-radius:50%;font-size:20px;background:#fff;color:#272727}
+.save-creator[aria-pressed=true]{background:#292929;color:white}
+.offer-row{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+#saved-grid{margin-top:24px}
+#share-url{width:100%;margin-top:12px}
