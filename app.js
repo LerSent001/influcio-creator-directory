@@ -127,7 +127,7 @@ function card(r, useFilters=true){const cat=cats(r).filter(x=>x!=='Uncategorized
 function wireImageErrors(root){root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{if(img.classList.contains('platform-icon')){img.replaceWith(document.createTextNode(img.closest('.platform-badge') && !img.parentElement.textContent.includes(img.alt) ? img.alt : ''));return}img.hidden=true;const p=img.closest('.portrait');if(img.parentElement===p && p && !p.querySelector('.letter')){const e=document.createElement('span');e.className='letter';e.textContent='◌';p.prepend(e)}},{once:true}))}
 let searchTerms = [];
 function render(){searchTerms=normalizeSearch($('#search').value).split(' ').filter(Boolean);filtered=creators.filter(matches);const sort=$('#sort').value;if(sort==='followers-desc')filtered.sort((a,b)=>(b.followers??-1)-(a.followers??-1));else if(sort==='followers-asc')filtered.sort((a,b)=>(a.followers??Infinity)-(b.followers??Infinity));else if(sort==='name')filtered.sort((a,b)=>a.name.localeCompare(b.name));
- $('#result-title').textContent=`Discover ${int(filtered.length)} creator accounts`;$('#grid').innerHTML=filtered.slice(0,limit).map(r=>card(r)).join('');wireImageErrors($('#grid'));$('#empty').hidden=filtered.length>0;$('#load-more').hidden=limit>=filtered.length;$('#shown-count').textContent=filtered.length?`Showing ${int(Math.min(limit,filtered.length))} / ${int(filtered.length)}`:'';
+ $('#result-title').textContent=`Discover ${int(filtered.length)} creator accounts`;$('#grid').innerHTML=filtered.slice(0,limit).map(r=>card(r)).join('');wireImageErrors($('#grid'));$('#empty').hidden=filtered.length>0;$('#scroll-end').hidden=limit>=filtered.length;$('#shown-count').textContent=filtered.length?`Showing ${int(Math.min(limit,filtered.length))} / ${int(filtered.length)}`:'';
  $('#clear').hidden=!document.querySelector('#search').value && !Array.from(document.querySelectorAll('.filterbar select:not(#sort)')).some(el=>el.value);$$('.filterbar select').forEach(select => {
    const button = select.nextElementSibling;
    button.classList.toggle('applied', select.selectedIndex > 0);
@@ -230,6 +230,16 @@ grid.addEventListener('click',e=>{const save=e.target.closest('[data-save]');if(
 $('#categories-grid').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;clear();$('#category').value=b.dataset.category;showView('creators');filterChanged()});
 $('#profile-dialog .close').onclick=()=>dismiss($('#profile-dialog'));
 $$('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('#searchform').onsubmit=e=>{e.preventDefault();filterChanged()};let debounce;$('#search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(filterChanged,160)};
-['platform','category','followers','location','format','quote','list','sort'].forEach(id=>$('#'+id).onchange=filterChanged);$('#clear').onclick=clear;$('#empty-clear').onclick=clear;$('#load-more').onclick=()=>{limit+=32;render()};
+['platform','category','followers','location','format','quote','list','sort'].forEach(id=>$('#'+id).onchange=filterChanged);$('#clear').onclick=clear;$('#empty-clear').onclick=clear;new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting) || view !== 'creators' || limit >= filtered.length) return;
+  const next = filtered.slice(limit, limit + 32);
+  const batch = document.createElement('template');
+  batch.innerHTML = next.map(row => card(row)).join('');
+  wireImageErrors(batch.content);
+  $('#grid').append(batch.content);
+  limit += next.length;
+  $('#shown-count').textContent = `Showing ${int(limit)} / ${int(filtered.length)}`;
+  $('#scroll-end').hidden = limit >= filtered.length;
+}, {rootMargin:'0px 0px 400px 0px'}).observe($('#scroll-end'));
 $('#new-category').onclick=()=>{$('#category-name').value='';$('#category-dialog').showModal()};$('#cancel-category').onclick=()=>dismiss($('#category-dialog'));$('#category-form').onsubmit=e=>{e.preventDefault();const name=$('#category-name').value.trim();if(!name)return;if(allCategories().includes(name)){toast('This category already exists');return}custom.push(name);const saved=store();refreshOptions();renderCategories();dismiss($('#category-dialog'));if(saved)toast('Category created')};
 try{const response=await fetch('creators.json');if(!response.ok)throw Error(response.status);const data=await response.json();creators=data.creators.map(row => ({...row, categories: row.categories.map(translate), coverType: translate(row.coverType), categoryBasis: translate(row.categoryBasis), followersSource: translate(row.followersSource), quotes: row.quotes.map(q => ({...q, label: translate(q.label)})), estimate: row.estimate && {...row.estimate, basis: translate(row.estimate.basis)}}));option($('#format'),[...new Set([...Object.values(formats),'Unspecified format'])],'All formats');option($('#platform'),[...new Set(creators.map(r=>r.platform))].sort(),'All platforms');refreshOptions();option($('#location'),[...new Set(creators.map(r=>r.location).filter(Boolean))].sort(),'Location');option($('#list'),[...new Set(creators.flatMap(r=>r.lists))].sort(),'Source list');render();if(shared!==null)showView('shortlist')}catch(error){$('#result-title').textContent='Unable to load creators';$('#grid').innerHTML='<p>Refresh to try again.</p>';console.error(error)}
